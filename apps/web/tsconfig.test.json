@@ -1,0 +1,9 @@
+{
+  // The test files the app build deliberately skips. Same compiler options, but
+  // it resolves vitest from the repo root, so it only works where the root
+  // devDependencies are installed — locally and in CI, not on Vercel. That is
+  // the point: this never runs during a deploy.
+  "extends": "./tsconfig.json",
+  "include": ["src/**/*.test.ts", "src/**/*.test.tsx"],
+  "exclude": ["node_modules"]
+}

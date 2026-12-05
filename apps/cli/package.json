@@ -1,0 +1,11 @@
+{
+  "name": "@biblefish/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.128.0",
+    "@biblefish/bible": "*",
+    "@biblefish/core": "*"
+  }
+}

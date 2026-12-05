@@ -1,0 +1,220 @@
+@import "tailwindcss";
+@import "./theme.css";
+
+/* Base styles. Anything visual here uses a token from theme.css — if you find
+   yourself wanting a raw value, add a token instead. */
+
+:root {
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* The lockup files carry their own fills, so the theme picks a file. */
+.logo-on-dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .logo-on-light {
+    display: none;
+  }
+  :root:not([data-theme="light"]) .logo-on-dark {
+    display: block;
+  }
+}
+
+:root[data-theme="dark"] .logo-on-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .logo-on-dark {
+  display: block;
+}
+
+h1,
+h2 {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Scripture gets its own register — see docs/BRAND.md. */
+.scripture {
+  font-family: var(--font-scripture);
+  font-size: var(--text-reading);
+  line-height: 1.7;
+}
+
+/* The guide speaking. */
+.voice {
+  font-family: var(--font-voice);
+  line-height: 1.65;
+}
+
+/* Landing illustration. Full-bleed on every width: the plate covers the first
+   screen and a vertical wash dissolves it into Navy, so there is no framed
+   edge. The copy sits in the lighter upper band. */
+.hero-art-frame {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.hero-art {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: center 62%;
+}
+
+.hero-art-wash {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--color-deep) 52%, transparent) 0%,
+      color-mix(in oklab, var(--color-deep) 68%, transparent) 14%,
+      color-mix(in oklab, var(--color-deep) 88%, transparent) 30%,
+      color-mix(in oklab, var(--color-deep) 94%, transparent) 42%,
+      var(--color-deep) 70%
+    );
+}
+
+@media (min-width: 64rem) {
+  .hero-art {
+    object-position: center 42%;
+  }
+
+  /* Same downward dissolve as a phone, across the whole frame. */
+  .hero-art-wash {
+    background:
+      linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--color-deep) 55%, transparent) 0%,
+        color-mix(in oklab, var(--color-deep) 72%, transparent) 16%,
+        color-mix(in oklab, var(--color-deep) 88%, transparent) 34%,
+        color-mix(in oklab, var(--color-deep) 94%, transparent) 50%,
+        var(--color-deep) 78%
+      );
+  }
+}
+
+/*
+ * Empty-state shuffle. The four chips bunch toward the middle, then peel
+ * apart in alternating directions, and the next set deals back into place.
+ * --gather and --sign are set on each chip. --split is wider on a large screen.
+ * `both` holds the first frame through the stagger delay, so a card doesn't
+ * flash in before it is its turn.
+ */
+@keyframes opener-riffle-out {
+  0% {
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  28% {
+    animation-timing-function: linear;
+    opacity: 1;
+    transform: translate3d(0, var(--gather), 0) rotate(0deg);
+  }
+  42% {
+    animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1);
+    opacity: 1;
+    transform: translate3d(0, var(--gather), 0) rotate(0deg);
+  }
+  72% {
+    animation-timing-function: linear;
+    opacity: 1;
+    transform: translate3d(calc(var(--sign) * var(--split)), calc(var(--gather) * 0.35), 0)
+      rotate(calc(var(--sign) * 2.5deg));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--sign) * var(--split)), calc(var(--gather) * 0.35), 0)
+      rotate(calc(var(--sign) * 2.5deg));
+  }
+}
+
+@keyframes opener-deal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.opener-out,
+.opener-in {
+  pointer-events: none;
+}
+
+.opener-out {
+  /* Wide enough to read as a split. Inside a phone gutter it would clip the words. */
+  --split: 28px;
+  animation: opener-riffle-out 480ms linear both;
+  animation-delay: calc(var(--i) * 45ms);
+  z-index: var(--stack);
+}
+
+@media (max-width: 40rem) {
+  .opener-out {
+    --split: 14px;
+  }
+}
+
+.opener-in {
+  animation: opener-deal-in 420ms var(--ease-calm) both;
+  animation-delay: calc(var(--i) * 60ms);
+}
+
+/* Visible, consistent focus. Never remove this without replacing it. */
+:where(a, button, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-chip);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

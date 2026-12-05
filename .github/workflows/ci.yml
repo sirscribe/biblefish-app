@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Builds the Bible database from the sources committed in
+      # packages/bible/data. No network, no credentials. See ADR-015.
+      - name: Build the Bible database
+        run: npm run ingest
+
+      - name: Tests
+        run: npm test
+
+      - name: Typecheck
+        run: npx tsc --build --force
+
+      # The app build excludes test files, so nothing else would check these.
+      # See the comment in apps/web/tsconfig.json.
+      - name: Typecheck the web app's tests
+        run: npx tsc --noEmit -p apps/web/tsconfig.test.json
+
+      # No secrets needed: nothing reads the environment at module scope.
+      - name: Build the web app
+        run: npm run build

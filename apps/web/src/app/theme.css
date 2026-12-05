@@ -1,0 +1,168 @@
+/* =============================================================================
+   BIBLEFISH — DESIGN TOKENS
+
+   This is the only file you need to edit to redesign the app.
+
+   Every colour, typeface, radius and shadow in the product resolves to a token
+   declared here. Components reference tokens only — there is no hardcoded hex,
+   no `text-slate-700`, no `rounded-lg` with a magic number anywhere else in the
+   codebase. Change a value here and it changes everywhere, in both themes.
+
+   Tailwind v4 reads the `@theme` block below and generates utilities from it,
+   so a token named `--color-surface` is usable as `bg-surface`, `text-surface`,
+   `border-surface`, and so on.
+
+   The palette and type are the September 2026 brand guide
+   (docs/branding/260926_Biblefish_Brand_Guide.md): Navy, Ember, Shore, Mist.
+   Ember on Shore is only for large text and graphics. Small text uses Navy
+   or Slate. Dark mode is the same palette, with Navy as the page.
+
+   ---------------------------------------------------------------------------
+   THREE TYPE REGISTERS (docs/BRAND.md)
+
+   Scripture, the guide's voice, and interface text must be visually distinct,
+   so a reader can tell at a glance what is the Bible and what is us.
+
+     --font-scripture   the words of Scripture. A real reading face.
+     --font-voice       the guide speaking. Warm, conversational.
+     --font-ui          buttons, labels, metadata. Quiet, gets out of the way.
+
+   ---------------------------------------------------------------------------
+   DARK MODE
+
+   Not optional — a lot of this happens early morning and late at night. Every
+   colour token is declared twice: once here, once in the dark block below.
+   If you add a colour, add it in both places.
+   ============================================================================= */
+
+@theme {
+  /* --- Typeface stacks ---------------------------------------------------
+     --font-archivo and --font-literata are set by next/font in layout.tsx.
+     Fraunces is the logo only, and the logo files are already outlined. */
+  --font-scripture: var(--font-literata), "Iowan Old Style", Palatino, Georgia, serif;
+  --font-voice: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-ui: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, monospace;
+
+  /* --- Type scale --------------------------------------------------------- */
+  --text-micro: 0.75rem;
+  --text-small: 0.875rem;
+  --text-body: 1.0625rem;
+  --text-reading: 1.1875rem; /* Scripture — slightly larger than UI body */
+  --text-title: 1.5rem;
+  --text-display: clamp(2.25rem, 6vw, 3.5rem);
+
+  /* --- Shape -------------------------------------------------------------- */
+  --radius-card: 0.875rem;
+  --radius-chip: 0.5rem;
+  --radius-input: 0.75rem;
+
+  /* --- Rhythm ------------------------------------------------------------- */
+  --spacing-gutter: 1rem; /* minimum breathing room at phone width */
+  --width-reading: 42rem; /* measure for prose and Scripture */
+
+  /* --- Motion ------------------------------------------------------------- */
+  --ease-calm: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* =========================================================================
+     COLOUR — LIGHT
+     Named by ROLE, never by hue, so a redesign that changes the palette does
+     not require renaming anything. "deep" may become any colour; it will still
+     be the thing behind the landing page.
+     ========================================================================= */
+
+  /* Page and panels. Shore is the page; white is the paper Scripture sits on. */
+  --color-deep: #0b1d30; /* Navy */
+  --color-deep-soft: #15283f;
+  --color-page: #f1f4f8; /* Shore */
+  --color-surface: #ffffff;
+  --color-surface-sunk: #e0e7f0; /* Mist */
+  --color-line: #e0e7f0;
+
+  /* Text. Haze is for text on Navy, not on Shore. */
+  --color-ink: #0b1d30; /* Navy */
+  --color-ink-soft: #4a5a6e; /* Slate */
+  --color-ink-faint: #5c6e84;
+  --color-on-deep: #f1f4f8; /* Shore */
+  --color-on-deep-soft: #8fa0b5; /* Haze */
+
+  /* Ember. accent-ink stays Navy: Ember on Shore fails for small text. */
+  --color-accent: #f04b28;
+  --color-accent-ink: #0b1d30;
+  --color-accent-wash: #fde8e4;
+
+  /* Verification states. These carry meaning; keep them distinguishable, and
+     never rely on colour alone — each pairs with an icon or a word. */
+  --color-verified: oklch(0.55 0.105 150);
+  --color-verified-wash: oklch(0.95 0.030 150);
+  --color-caution: oklch(0.65 0.130 75);
+  --color-caution-wash: oklch(0.96 0.040 80);
+  --color-alert: oklch(0.55 0.170 25);
+  --color-alert-wash: oklch(0.95 0.035 25);
+
+  /* Focus ring — accessibility, not decoration */
+  --color-focus: #0b1d30;
+}
+
+/* =============================================================================
+   COLOUR — DARK
+   Guarded so an explicit light preference always wins over the OS setting.
+   ============================================================================= */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-deep: #0b1d30;
+    --color-deep-soft: #15283f;
+    --color-page: #0b1d30;
+    --color-surface: #13283f;
+    --color-surface-sunk: #0e2133;
+    --color-line: #2a4158;
+
+    --color-ink: #f1f4f8;
+    --color-ink-soft: #8fa0b5;
+    --color-ink-faint: #8fa0b5;
+    --color-on-deep: #f1f4f8;
+    --color-on-deep-soft: #8fa0b5;
+
+    --color-accent: #f04b28;
+    --color-accent-ink: #f04b28;
+    --color-accent-wash: #3a1812;
+
+    --color-verified: oklch(0.72 0.110 150);
+    --color-verified-wash: oklch(0.26 0.045 150);
+    --color-caution: oklch(0.78 0.115 78);
+    --color-caution-wash: oklch(0.28 0.050 78);
+    --color-alert: oklch(0.70 0.150 25);
+    --color-alert-wash: oklch(0.28 0.060 25);
+
+    --color-focus: #f1f4f8;
+  }
+}
+
+/* Explicit dark, set by the theme switch. Keep in sync with the block above. */
+:root[data-theme="dark"] {
+  --color-deep: #0b1d30;
+  --color-deep-soft: #15283f;
+  --color-page: #0b1d30;
+  --color-surface: #13283f;
+  --color-surface-sunk: #0e2133;
+  --color-line: #2a4158;
+
+  --color-ink: #f1f4f8;
+  --color-ink-soft: #8fa0b5;
+  --color-ink-faint: #8fa0b5;
+  --color-on-deep: #f1f4f8;
+  --color-on-deep-soft: #8fa0b5;
+
+  --color-accent: #f04b28;
+  --color-accent-ink: #f04b28;
+  --color-accent-wash: #3a1812;
+
+  --color-verified: oklch(0.72 0.110 150);
+  --color-verified-wash: oklch(0.26 0.045 150);
+  --color-caution: oklch(0.78 0.115 78);
+  --color-caution-wash: oklch(0.28 0.050 78);
+  --color-alert: oklch(0.70 0.150 25);
+  --color-alert-wash: oklch(0.28 0.060 25);
+
+  --color-focus: #f1f4f8;
+}

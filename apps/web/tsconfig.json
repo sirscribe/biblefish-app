@@ -1,0 +1,25 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "jsx": "preserve",
+    "noEmit": true,
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
+    "allowJs": true,
+    "incremental": true,
+    "plugins": [{ "name": "next" }],
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  // Tests are excluded from the app build on purpose. `next build` type checks
+  // everything this config includes, and a test file imports vitest, which is a
+  // devDependency of the repo root rather than of this workspace. Vercel installs
+  // this workspace's devDependencies but not the root's, so the deploy failed on
+  // TS2307 while CI — where `npm ci` installs everything — passed.
+  //
+  // Shipping a build that compiles its own tests was the underlying mistake.
+  // tsconfig.test.json type checks them instead, run from CI.
+  "exclude": ["node_modules", "**/*.test.ts", "**/*.test.tsx"]
+}
