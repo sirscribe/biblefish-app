@@ -48,6 +48,11 @@ export function passwordError(raw: string): string | null {
   return null;
 }
 
+/** The reset form asks twice. The first failure is the one worth showing. */
+export function passwordConfirmError(password: string, confirm: string): string | null {
+  return passwordError(password) ?? (password === confirm ? null : "Those passwords don't match.");
+}
+
 /** Signup is always a reader, unless this is the address named as the first admin. */
 export function roleForSignup(email: string, adminEmail: string | undefined): Role {
   const expected = adminEmail?.trim().toLowerCase();

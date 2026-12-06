@@ -2,11 +2,17 @@
  * Accounts. Email and password live in Supabase Auth. Role, display name,
  * and whether someone is still allowed in live here, in `profiles`.
  *
- * The browser never talks to Supabase. Signup goes through our server, which
- * checks the access code first and then calls the admin API. Password checks
- * use a throwaway client: signing in on the shared service client would
- * replace its key with that person's token, and every later query would run
- * as them — against tables they are not allowed to touch.
+ * The browser does not talk to Supabase for signup or sign-in. Signup goes
+ * through our server, which checks the access code first and then calls the
+ * admin API. Password checks use a throwaway client: signing in on the shared
+ * service client would replace its key with that person's token, and every
+ * later query would run as them — against tables they are not allowed to touch.
+ *
+ * Password reset is the exception in product, not in who holds the key
+ * (ADR-027). The recovery link's session arrives in the browser, and the
+ * browser posts it back. These functions call Supabase on a throwaway client,
+ * the same kind used to check a password. The secret key still never leaves
+ * the server, and neither does the publishable one.
  */
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -14,11 +20,21 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   accountChangeError,
   isRole,
+  passwordError,
   roleForSignup,
   type PersonRow,
   type Role,
 } from "@/lib/account-types";
-import { openSession, sessionCookieFrom } from "@/lib/session";
+import {
+  passwordUpdateError,
+  recoveryAccessTokenError,
+} from "@/lib/password-reset";
+import {
+  createSessionCookie,
+  openSession,
+  sessionCookieFrom,
+  type SessionCookie,
+} from "@/lib/session";
 
 export type { PersonRow, Role };
 export {
@@ -27,6 +43,7 @@ export {
   isRole,
   isStaff,
   normalizeEmail,
+  passwordConfirmError,
   passwordError,
   roleForSignup,
 } from "@/lib/account-types";
@@ -209,6 +226,127 @@ export async function authenticate(input: {
     .eq("id", account.id);
 
   return { account };
+}
+
+/**
+ * Mail a recovery link. Failures are swallowed: the page says the same thing
+ * whether or not the address has an account, and whether or not mail is up.
+ */
+export async function requestPasswordReset(email: string, redirectTo: string): Promise<void> {
+  const client = passwordDb();
+  if (!client) {
+    console.error("[accounts] password reset is not configured");
+    return;
+  }
+  const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
+  if (error) console.error("[accounts] reset email failed", error.name);
+}
+
+/**
+ * Set the new password from a recovery session, then issue our cookie.
+ *
+ * Implicit links (what this client sends) arrive as access and refresh
+ * tokens. A PKCE link arrives as a code; exchanging it only works when this
+ * same client stored the verifier, which a server request does not, so that
+ * branch fails closed. `updateUser` runs on the throwaway client after the
+ * session is attached to it.
+ */
+export async function completePasswordReset(input: {
+  password: string;
+  accessToken?: string;
+  refreshToken?: string;
+  code?: string;
+}): Promise<{ cookie: SessionCookie } | { updated: true } | Failure> {
+  const weak = passwordError(input.password);
+  if (weak) return { error: weak, status: 400 };
+
+  const client = passwordDb();
+  if (!client) {
+    return { error: "Accounts aren't available on this deployment yet.", status: 503 };
+  }
+
+  let accessToken = input.accessToken ?? "";
+  try {
+    if (input.code) {
+      const { data, error } = await client.auth.exchangeCodeForSession(input.code);
+      if (error || !data.session) {
+        return { error: "That reset link is no longer valid.", status: 401 };
+      }
+      accessToken = data.session.access_token;
+    } else if (input.accessToken && input.refreshToken) {
+      const { error } = await client.auth.setSession({
+        access_token: input.accessToken,
+        refresh_token: input.refreshToken,
+      });
+      if (error) return { error: "That reset link is no longer valid.", status: 401 };
+    } else {
+      return { error: "That reset link is no longer valid.", status: 401 };
+    }
+
+    const { error: updateError } = await client.auth.updateUser({ password: input.password });
+    if (updateError) return { error: passwordUpdateError(updateError.message), status: 400 };
+  } catch {
+    return { error: "That reset link is no longer valid.", status: 401 };
+  }
+
+  const session = await sessionAfterPasswordReset(accessToken);
+  if ("cookie" in session) return session;
+  // The password is already changed. A stale token must not look like a failure
+  // to set it.
+  if (session.status === 401) return { updated: true };
+  return session;
+}
+
+/**
+ * Turn a recovery-session access token into our own session cookie.
+ *
+ * The password was already changed, via the recovery session. Bumping
+ * `session_version` is what makes a stolen cookie die with the old
+ * password — the same rule as an admin setting one. The token is checked on
+ * a throwaway client so the service client never adopts it.
+ */
+export async function sessionAfterPasswordReset(
+  accessToken: string,
+): Promise<{ cookie: SessionCookie } | Failure> {
+  const tokenError = recoveryAccessTokenError(accessToken);
+  if (tokenError) return { error: tokenError, status: 401 };
+
+  const passwords = passwordDb();
+  const supabase = serviceDb();
+  if (!passwords || !supabase) {
+    return { error: "Accounts aren't available on this deployment yet.", status: 503 };
+  }
+
+  const { data, error } = await passwords.auth.getUser(accessToken);
+  if (error || !data.user) {
+    return { error: "That reset link is no longer valid.", status: 401 };
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("id, email, display_name, role, session_version, disabled_at, created_at, last_seen_at")
+    .eq("id", data.user.id)
+    .maybeSingle();
+  if (profileError || !profile) return { error: "That account isn't set up.", status: 401 };
+
+  const row = profile as ProfileRow;
+  if (row.disabled_at) return { error: "This account is turned off.", status: 403 };
+  if (!toAccount(row)) return { error: "That account isn't set up.", status: 401 };
+
+  const sessionVersion = row.session_version + 1;
+  const { error: updateError } = await supabase
+    .from("profiles")
+    .update({
+      session_version: sessionVersion,
+      last_seen_at: new Date().toISOString(),
+    })
+    .eq("id", row.id);
+  if (updateError) {
+    console.error("[accounts] session bump after reset failed", updateError.message);
+    return { error: "Couldn't sign you in.", status: 500 };
+  }
+
+  return { cookie: await createSessionCookie(row.id, sessionVersion) };
 }
 
 export async function updateAccount(opts: {

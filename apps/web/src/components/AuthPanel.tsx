@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { authAlert, authButton, authField, authLabel, authTextLink } from "./auth-fields";
+
 /**
  * Sign in, or create an account.
  *
@@ -14,10 +16,6 @@ import { useEffect, useState } from "react";
  */
 
 type Mode = "sign-in" | "create";
-
-const field =
-  "w-full rounded-[var(--radius-input)] border border-white/15 bg-white/5 px-4 py-3 text-on-deep placeholder:text-on-deep-soft/60";
-const labelClass = "mb-1.5 block text-[length:var(--text-small)] text-on-deep-soft";
 
 export function SignInLink({ className }: { className?: string }) {
   return (
@@ -86,7 +84,7 @@ export function AuthPanel() {
       <form onSubmit={submit} className="flex flex-col gap-3">
         {mode === "create" && (
           <div>
-            <label htmlFor="name" className={labelClass}>
+            <label htmlFor="name" className={authLabel}>
               What should we call you?
             </label>
             <input
@@ -96,13 +94,13 @@ export function AuthPanel() {
               autoComplete="given-name"
               placeholder="First name"
               required
-              className={field}
+              className={authField}
             />
           </div>
         )}
 
         <div>
-          <label htmlFor="email" className={labelClass}>
+          <label htmlFor="email" className={authLabel}>
             Email
           </label>
           <input
@@ -112,14 +110,21 @@ export function AuthPanel() {
             onChange={(e) => setEmail(e.target.value)}
             autoComplete={mode === "sign-in" ? "username" : "email"}
             required
-            className={field}
+            className={authField}
           />
         </div>
 
         <div>
-          <label htmlFor="password" className={labelClass}>
-            Password
-          </label>
+          <div className="mb-1.5 flex items-baseline justify-between gap-3">
+            <label htmlFor="password" className="text-[length:var(--text-small)] text-on-deep-soft">
+              Password
+            </label>
+            {mode === "sign-in" && (
+              <a href="/forgot-password" className={authTextLink}>
+                Forgot password?
+              </a>
+            )}
+          </div>
           <input
             id="password"
             type="password"
@@ -128,13 +133,13 @@ export function AuthPanel() {
             autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
             required
             minLength={8}
-            className={field}
+            className={authField}
           />
         </div>
 
         {mode === "create" && (
           <div>
-            <label htmlFor="code" className={labelClass}>
+            <label htmlFor="code" className={authLabel}>
               Access code
             </label>
             <input
@@ -144,25 +149,18 @@ export function AuthPanel() {
               type="password"
               required
               autoComplete="off"
-              className={field}
+              className={authField}
             />
           </div>
         )}
 
         {error && (
-          <p
-            role="alert"
-            className="rounded-[var(--radius-input)] border border-[color:var(--color-alert)] bg-[color:var(--color-alert-wash)] px-3 py-2 text-[length:var(--text-small)] text-[color:var(--color-alert)]"
-          >
+          <p role="alert" className={authAlert}>
             {error}
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="mt-2 rounded-[var(--radius-input)] bg-accent px-5 py-3 font-semibold text-[color:var(--color-deep)] transition-opacity hover:opacity-90 disabled:opacity-60"
-        >
+        <button type="submit" disabled={busy} className={authButton}>
           {busy ? "…" : mode === "sign-in" ? "Sign in" : "Create account"}
         </button>
       </form>
@@ -173,7 +171,7 @@ export function AuthPanel() {
           setMode(mode === "sign-in" ? "create" : "sign-in");
           setError(null);
         }}
-        className="mt-4 text-left text-[length:var(--text-small)] text-on-deep underline underline-offset-2"
+        className={`mt-4 text-left ${authTextLink}`}
       >
         {mode === "sign-in" ? "Create an account" : "Have an account? Sign in"}
       </button>

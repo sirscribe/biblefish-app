@@ -47,7 +47,8 @@ Must have:
       *not* fire. No longer blocks the alpha.
 - [ ] Contested-doctrine handling
 - [x] Accounts: email and password, access code required to sign up, roles reader / reviewer /
-      admin (ADR-026). The code is the invitation, not the login.
+      admin (ADR-026), and a self-serve password reset (ADR-027). The code is the invitation,
+      not the login.
 - [x] Dark mode, responsive layout, and PWA install (manifest, service worker, icons). The
       landing page stays Navy; the theme switch is on Explore and in review.
 - [x] Daily spend caps — per account *and* deployment-wide (`lib/budget.ts`)

@@ -4,6 +4,7 @@ import {
   accountChangeError,
   cleanDisplayName,
   normalizeEmail,
+  passwordConfirmError,
   passwordError,
   roleForSignup,
 } from "./account-types";
@@ -23,6 +24,12 @@ describe("signup fields", () => {
   it("requires eight characters", () => {
     expect(passwordError("short")).toMatch(/8/);
     expect(passwordError("long-enough")).toBeNull();
+  });
+
+  it("checks the confirmation only after the password itself is acceptable", () => {
+    expect(passwordConfirmError("short", "short")).toMatch(/8/);
+    expect(passwordConfirmError("long-enough", "different")).toMatch(/match/);
+    expect(passwordConfirmError("long-enough", "long-enough")).toBeNull();
   });
 
   it("makes the configured address the admin and everyone else a reader", () => {

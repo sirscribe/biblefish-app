@@ -4,7 +4,7 @@ An AI guide that asks more than it tells, and sends people into the Bible instea
 
 You start with a question. The guide points you at a passage and asks what you see. Every verse on screen is loaded from the public-domain Berean Standard Bible and checked before it is shown. Other translations open on bible.com. The model does not supply the wording.
 
-**Screenshot:** placeholder. Add a capture of the explore screen at `docs/screenshot.png`.
+![The guide pointing at a passage](docs/screenshot.png)
 
 ## Stack
 

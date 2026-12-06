@@ -673,9 +673,46 @@ someone with the code can create a second account.
 is allowed in. What this does not include: self-serve password reset email, groups, sharing, or
 sign-in with YouVersion. A forgotten password is reset from the people list until mail is set up.
 
+**Amendment (ADR-027, 2026-12-05).** Self-serve password reset is now included. The browser still
+does not hold a Supabase key. Groups, sharing, and YouVersion sign-in are still out.
+
 Rejected: keeping the shared admin password beside accounts. Two doors, and the reader code still
 would not be an identity. Also rejected: letting the browser call `signUp` and merely hiding the
 code in the form. The publishable key would then be a way around the invitation.
+
+---
+
+## ADR-027 — Self-serve password reset
+**2026-12-05 · Accepted · Amends ADR-026**
+
+**Context.** ADR-026 left a forgotten password to an admin, and kept the browser off Supabase so
+the publishable key could not skip the access code. A recovery link still has to land in the
+browser: Supabase puts the session in the URL hash (implicit, this app's default) or a PKCE
+`code`, and the server never sees the hash.
+
+**Decision.** A reader requests a link at `/forgot-password`. The server calls
+`resetPasswordForEmail` on a throwaway client — the same kind that checks a password — with
+`redirectTo` set to `/reset-password` on the origin that submitted the form, and only when that
+origin is this host. The response is always the same sentence, whether or not the address has an
+account. `/reset-password` reads the link. An implicit redirect is the hash a browser client would
+surface as `PASSWORD_RECOVERY`; a PKCE redirect is `?code=`, which the server exchanges. The form
+posts the new password and that session back, and the server calls `updateUser` on a throwaway
+client. Both routes stay public. The access code is still checked only at signup, and the proxy
+does not cover them.
+
+On success the server bumps `session_version`, so a stolen cookie dies with the old password, and
+sets the same session cookie sign-in uses. The reader lands on Explore. No Supabase key is sent to
+the browser. Public signup in the Supabase dashboard stays off.
+
+**Consequences.** Someone who forgets a password does not need an admin, and other sessions are
+signed out, as when an admin sets a password. The redirect URL has to be allow-listed in the
+Supabase project, or the link will not come back to `/reset-password`. Implicit flow is deliberate:
+the link is opened from email, often on another device, and PKCE would need a verifier left in the
+browser that asked for the mail.
+
+Rejected: putting the publishable key in the browser so the page could call Auth itself. That is
+the door ADR-026 shut, and this app often has no publishable key configured. Also rejected:
+inventing our own reset token. Supabase already sends the mail and validates the link.
 
 ---
 

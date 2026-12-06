@@ -12,6 +12,10 @@ import { SESSION_COOKIE_NAME } from "@/lib/session";
  *
  * The landing page stays public. A reader who is signed in can still open it;
  * review pages require a reviewer or an admin, checked again on the page.
+ *
+ * /forgot-password, /reset-password, and their API routes stay off the matcher
+ * on purpose. A reader who is signed out has to be able to open them, and the
+ * access code is checked at signup, not on these routes.
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

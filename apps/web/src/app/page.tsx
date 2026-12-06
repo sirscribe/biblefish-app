@@ -15,9 +15,17 @@ import { SESSION_COOKIE_NAME } from "@/lib/session";
  * Every colour and typeface here comes from theme.css. See that file to
  * redesign.
  */
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ password?: string }>;
+}) {
   const jar = await cookies();
-  const account = await readAccount(jar.get(SESSION_COOKIE_NAME)?.value);
+  const [{ password }, account] = await Promise.all([
+    searchParams,
+    readAccount(jar.get(SESSION_COOKIE_NAME)?.value),
+  ]);
+  const passwordUpdated = password === "updated" && !account;
 
   return (
     <main className="flex min-h-dvh flex-col bg-deep text-on-deep">
@@ -77,6 +85,14 @@ export default async function Home() {
               id="enter"
               className="mt-10 max-w-md scroll-mt-8 rounded-[var(--radius-card)] border border-white/15 bg-deep-soft p-6 sm:p-7"
             >
+              {passwordUpdated && (
+                <p
+                  role="status"
+                  className="mb-4 rounded-[var(--radius-input)] border border-white/15 bg-white/5 px-3 py-2 text-[length:var(--text-small)] text-on-deep"
+                >
+                  Your password is updated. Sign in with it.
+                </p>
+              )}
               {account ? (
                 <div>
                   <p className="voice text-on-deep-soft">Welcome back, {account.displayName}.</p>

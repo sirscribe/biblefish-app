@@ -7,7 +7,7 @@ is retired (ADR-025 reverses ADR-009 and ADR-024).
 ## Read first
 
 - [docs/STRATEGY.md](docs/STRATEGY.md) — the argument for what we build first
-- [docs/DECISIONS.md](docs/DECISIONS.md) — 26 ADRs. **Check before proposing an architectural
+- [docs/DECISIONS.md](docs/DECISIONS.md) — 27 ADRs. **Check before proposing an architectural
   change**; most things have already been argued.
 - [docs/GUARDRAILS.md](docs/GUARDRAILS.md) — hard product requirements, not aspirations
 - [docs/ROADMAP.md](docs/ROADMAP.md) — what is done and what is next
